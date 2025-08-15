@@ -1,0 +1,67 @@
+package com.example.taxiApp.service.impl;
+
+import com.example.taxiApp.dao.TariffRepository;
+import com.example.taxiApp.models.dto.request.TariffRequest;
+import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
+import com.example.taxiApp.models.entity.Tariff;
+import com.example.taxiApp.service.TariffService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class TariffServiceImpl implements TariffService {
+
+    private final TariffRepository tariffRepository;
+    @Override
+    public Tariff createTariff(TariffRequest tariff) {
+        Tariff newTariff = new Tariff();
+        newTariff.setName(tariff.getName());
+        newTariff.setPricePerKm(tariff.getPricePerKm());
+        newTariff.setActive(true);
+        return tariffRepository.save(newTariff);
+    }
+
+    @Override
+    public Tariff updateTariff(TariffUpdateRequest tariff) {
+        Tariff updateTariff = tariffRepository.findById(tariff.getId()).orElseThrow(
+                () -> new IllegalArgumentException("Tariff not found")
+        );
+        updateTariff.setPricePerKm(tariff.getPricePerKm());
+        return tariffRepository.save(updateTariff);
+    }
+
+    @Override
+    public Tariff getTariffById(Long id) {
+        return tariffRepository.findById(id).orElseThrow(
+                () -> new IllegalArgumentException("Tariff not found")
+        );
+    }
+
+    @Override
+    public List<Tariff> getAllTariffs() {
+        return tariffRepository.findAll();
+    }
+
+    @Override
+    public void deleteTariff(Long id) {
+        Tariff tariff = tariffRepository.findById(id).orElseThrow(
+                () -> new IllegalArgumentException("Tariff not found")
+        );
+          tariff.setActive(false);
+          tariffRepository.save(tariff);
+    }
+
+    @Override
+    public Tariff getTariffByName(String tariffName) {
+        Optional<Tariff> tariff = Optional.ofNullable(tariffRepository.findByName(tariffName));
+        if (tariff.isPresent()) {
+            return tariff.get();
+        }else{
+            throw new IllegalArgumentException("Tariff not found");
+        }
+    }
+}
