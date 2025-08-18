@@ -11,5 +11,6 @@ public interface UserService {
     List<Users> getUsers();
     Users updateUser(Authentication authentication, UserUpdateResponse updateResponse);
     void deleteUser(Long id);
+    Users getUserById(Long id);
 
 }

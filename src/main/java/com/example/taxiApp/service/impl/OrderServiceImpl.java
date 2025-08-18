@@ -4,17 +4,22 @@ import com.example.taxiApp.dao.OrderRepository;
 import com.example.taxiApp.models.dto.request.OrderRequest;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Tariff;
+import com.example.taxiApp.models.entity.Users;
+import com.example.taxiApp.models.enums.OrderStatus;
+import com.example.taxiApp.models.enums.Role;
 import com.example.taxiApp.service.OrderService;
 import com.example.taxiApp.service.TariffService;
 import com.example.taxiApp.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.apache.catalina.User;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,23 +35,31 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     @Override
     public Orders createOrder(Authentication authentication, OrderRequest orderRequest) {
+
         final Optional<Tariff> tariff = Optional.ofNullable(tariffService.getTariffByName(orderRequest.getTariffName()));
         if (tariff.isEmpty()) {
             throw new RuntimeException("Tariff does not exist");
         }
+        double distance = calculateDistance(orderRequest.getStartLocation(), orderRequest.getEndLocation());
+        BigDecimal finalPrice = tariff.get().getPricePerKm().multiply(BigDecimal.valueOf(distance)).setScale(0, BigDecimal.ROUND_HALF_UP);
+
+//        BigDecimal price = tariff.get().getPricePerKm();
+//        BigDecimal distanceDB = BigDecimal.valueOf(distance);
+//
+//        BigDecimal finalPrice = price.multiply(distanceDB);
+//        BigDecimal finalPriceRoundUp = finalPrice.setScale(2, BigDecimal.ROUND_HALF_UP);
+
         Orders order = new Orders();
         order.setPassenger(userService.getUserByEmail(authentication.getName()));
         order.setStartLocation(orderRequest.getStartLocation());
         order.setEndLocation(orderRequest.getEndLocation());
         order.setTariff(tariff.get());
         order.setCreatedAt(Instant.now());
-        order.setDistanceKm(calculateDistance(orderRequest.getStartLocation(), orderRequest.getEndLocation()));
-        //
-
-
-
-
-        return null;
+        order.setDistanceKm(distance);
+        order.setPrice(finalPrice);
+        order.setStatus(OrderStatus.NEW);
+        System.out.println(order);
+        return orderRepository.save(order);
     }
 
     @Override
@@ -61,20 +74,41 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Orders getOrderById(Long id) {
-        return null;
+        return orderRepository.findById(id).orElseThrow(
+                () -> new RuntimeException("Order not found")
+        );
     }
 
     @Override
     public Orders getOrdersByDriverId(Long driverId) {
-        return null;
+        Users driver = userService.getUserById(driverId);
+        if (driver.getRole() == Role.ROLE_DRIVER) {
+            return orderRepository.getOrdersByDriver(driver);
+        }else{
+            throw new RuntimeException("Driver does not exist");
+        }
     }
 
     @Override
-    public Orders getOrdersByPassengerId(Long passengerId) {
-        return null;
+    public List<Orders> getAllPassengerOrders(Authentication authentication) {
+        Users passenger = userService.getUserByEmail(authentication.getName());
+        if (passenger.getRole() == Role.ROLE_PASSENGER) {
+            return orderRepository.getAllByPassenger(passenger);
+        }else{
+            throw new RuntimeException("Driver does not exist");
+        }
     }
 
-public static double calculateDistance(String start1, String end1) {
+    @Override
+    public void cancelOrder(Authentication authentication, Long orderId) {
+        Users user = userService.getUserByEmail(authentication.getName());
+        Orders order = getOrderById(orderId);
+        if (order.getPassenger() == user && order.getStatus() == OrderStatus.NEW) {
+            order.setStatus(OrderStatus.CANCELED);
+        }
+    }
+
+    public static double calculateDistance(String start1, String end1) {
 
 
 //    String startLocation = start1;

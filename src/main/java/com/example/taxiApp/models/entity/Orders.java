@@ -40,7 +40,7 @@ public class Orders {
     @JoinColumn(nullable = false)
     private Tariff tariff;
 
-    @NotNull
+
     @Column(name = "price", nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
@@ -52,7 +52,7 @@ public class Orders {
     @Column(name = "\"createdAt\"", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "\"updatedAt\"", nullable = false)
+    @Column(name = "\"updatedAt\"")
     private Instant updatedAt;
 
     @NotNull
