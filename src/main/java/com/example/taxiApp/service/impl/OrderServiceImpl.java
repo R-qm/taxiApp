@@ -105,10 +105,13 @@ public class OrderServiceImpl implements OrderService {
         Orders order = getOrderById(orderId);
         if (order.getPassenger() == user && order.getStatus() == OrderStatus.NEW) {
             order.setStatus(OrderStatus.CANCELED);
+            orderRepository.save(order);
+        }else {
+            throw new RuntimeException("Order not found");
         }
     }
 
-    public static double calculateDistance(String start1, String end1) {
+    public double calculateDistance(String start1, String end1) {
 
 
 //    String startLocation = start1;

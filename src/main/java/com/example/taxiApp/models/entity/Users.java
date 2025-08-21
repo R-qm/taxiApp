@@ -50,6 +50,8 @@ public class Users implements UserDetails {
     @Column(name = "status", nullable = false)
     private UserStatus userStatus;
 
+    private String location;
+
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

@@ -46,6 +46,7 @@ public class Orders {
 
     @NotNull
     @Column(name = "status", nullable = false)
+    @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
     @NotNull
