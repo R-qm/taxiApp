@@ -3,6 +3,7 @@ package com.example.taxiApp.controllers;
 import com.example.taxiApp.models.dto.request.OrderRequest;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.service.OrderService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,7 @@ public class PassengerController {
         orderService.cancelOrder(auth, id);
         return new ResponseEntity<>("order cancelled", HttpStatus.OK);
     }
+
 
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @GetMapping("/my")

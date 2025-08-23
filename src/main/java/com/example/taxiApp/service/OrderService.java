@@ -2,6 +2,7 @@ package com.example.taxiApp.service;
 
 
 import com.example.taxiApp.models.dto.request.OrderRequest;
+import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
 import com.example.taxiApp.models.entity.Orders;
 import org.springframework.security.core.Authentication;
 
@@ -13,7 +14,7 @@ public interface OrderService {
     Orders deleteOrder(Authentication authentication, OrderRequest orderRequest);
     Orders getOrderById(Long id);
     Orders getOrdersByDriverId(Long driverId);
-    List<Orders> getAllPassengerOrders(Authentication authentication);
+    List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication);
     void cancelOrder(Authentication authentication, Long orderId );
 
 }

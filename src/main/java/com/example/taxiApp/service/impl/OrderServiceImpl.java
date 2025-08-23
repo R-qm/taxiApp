@@ -2,6 +2,7 @@ package com.example.taxiApp.service.impl;
 
 import com.example.taxiApp.dao.OrderRepository;
 import com.example.taxiApp.models.dto.request.OrderRequest;
+import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Tariff;
 import com.example.taxiApp.models.entity.Users;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -90,10 +92,25 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public List<Orders> getAllPassengerOrders(Authentication authentication) {
+    public List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication) {
         Users passenger = userService.getUserByEmail(authentication.getName());
+        List<PassengerOrderResponse> passengerOrders = new ArrayList<>();
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
-            return orderRepository.getAllByPassenger(passenger);
+            List<Orders> orders = orderRepository.getAllByPassenger(passenger);
+            orders.stream().forEach(order -> {
+                passengerOrders.add(new PassengerOrderResponse(
+                        order.getId(),
+                        order.getPassenger().getFullName(),
+                        order.getStartLocation(),
+                        order.getEndLocation(),
+                        order.getDistanceKm(),
+                        order.getTariff().getName(),
+                        order.getPrice(),
+                        order.getStatus(),
+                        order.getCreatedAt()
+                ));
+            });
+            return passengerOrders;
         }else{
             throw new RuntimeException("Driver does not exist");
         }
