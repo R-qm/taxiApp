@@ -5,6 +5,7 @@ import com.example.taxiApp.models.dto.request.TariffRequest;
 import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
 import com.example.taxiApp.models.entity.Tariff;
 import com.example.taxiApp.service.TariffService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,8 +29,9 @@ public class TariffServiceImpl implements TariffService {
     @Override
     public Tariff updateTariff(TariffUpdateRequest tariff) {
         Tariff updateTariff = tariffRepository.findById(tariff.getId()).orElseThrow(
-                () -> new IllegalArgumentException("Tariff not found")
+                () -> new EntityNotFoundException("Tariff not found")
         );
+        updateTariff.setName(tariff.getNameTariff());
         updateTariff.setPricePerKm(tariff.getPricePerKm());
         return tariffRepository.save(updateTariff);
     }
@@ -37,7 +39,7 @@ public class TariffServiceImpl implements TariffService {
     @Override
     public Tariff getTariffById(Long id) {
         return tariffRepository.findById(id).orElseThrow(
-                () -> new IllegalArgumentException("Tariff not found")
+                () -> new EntityNotFoundException("Tariff not found")
         );
     }
 
@@ -49,7 +51,7 @@ public class TariffServiceImpl implements TariffService {
     @Override
     public void deleteTariff(Long id) {
         Tariff tariff = tariffRepository.findById(id).orElseThrow(
-                () -> new IllegalArgumentException("Tariff not found")
+                () -> new EntityNotFoundException("Tariff not found")
         );
           tariff.setActive(false);
           tariffRepository.save(tariff);
@@ -61,7 +63,7 @@ public class TariffServiceImpl implements TariffService {
         if (tariff.isPresent()) {
             return tariff.get();
         }else{
-            throw new IllegalArgumentException("Tariff not found");
+            throw new EntityNotFoundException("Tariff not found");
         }
     }
 }

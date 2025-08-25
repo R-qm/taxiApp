@@ -20,8 +20,7 @@ public class PassengerController {
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @PostMapping
     public ResponseEntity<?> createOrder(Authentication auth, @RequestBody PassengerOrderRequest passengerOrderRequest) {
-        Orders order = orderService.createOrder(auth, passengerOrderRequest);
-        return new ResponseEntity<>(order, HttpStatus.CREATED);
+        return new ResponseEntity<>(orderService.createOrder(auth, passengerOrderRequest), HttpStatus.CREATED);
     }
 
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")

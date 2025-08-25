@@ -1,26 +1,91 @@
 package com.example.taxiApp.exceptionHandlers;
 
+import com.example.taxiApp.models.dto.response.ErrorResponseDto;
 import jakarta.persistence.EntityNotFoundException;
-import org.hibernate.annotations.NotFound;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.crossstore.ChangeSetPersister;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+
+import java.time.LocalDateTime;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseDto> handlerGlobalException(
+            Exception e
+    ){
+        log.error("Handle exception", e);
+
+        var errorDto = new ErrorResponseDto(
+                "Internal server error",
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(errorDto);
+    }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> notFoundExceptionHandler (
-            Exception e
+    public ResponseEntity<ErrorResponseDto> handlerEntityNotFoundException(
+            EntityNotFoundException e
     ){
         log.error("EntityNotFoundException", e);
 
-        return ResponseEntity.status(404)
-                .body(e.getMessage());
+        var errorDto = new ErrorResponseDto(
+                "Entity Not Found",
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(errorDto);
+    }
+
+
+    @ExceptionHandler(exception = {
+            IllegalArgumentException.class,
+            IllegalStateException.class
+    })
+    public ResponseEntity<ErrorResponseDto> handlerBadRequestException(
+            Exception e
+    ){
+        log.error("IllegalArgumentException", e);
+
+        var errorDto = new ErrorResponseDto(
+                "Illegal Argument",
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(errorDto);
+    }
+
+    @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handlerBadRequestException(
+            AuthenticationCredentialsNotFoundException e
+    ){
+        log.error("AuthenticationException", e);
+
+        var errorDto = new ErrorResponseDto(
+                "Authentication Failed",
+                e.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(errorDto);
     }
 }

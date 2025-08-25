@@ -12,6 +12,8 @@ import com.example.taxiApp.service.OrderService;
 import com.example.taxiApp.service.TariffService;
 import com.example.taxiApp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -29,7 +31,6 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
@@ -40,15 +41,13 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     @Override
     public PassengerOrderResponse createOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
-        // Проверяем аутентификацию
+
         if (authentication == null || authentication.getName() == null) {
             throw new AuthenticationCredentialsNotFoundException("User not authenticated");
         }
 
-        // Получаем тариф
         Tariff tariff = tariffService.getTariffByName(passengerOrderRequest.getTariffName());
         if (tariff == null) {
-            //TODO
 //            throw new TariffNotFoundException("Tariff does not exist");
             throw new EntityNotFoundException(String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
         }
@@ -58,7 +57,7 @@ public class OrderServiceImpl implements OrderService {
 
         double distance = calculateDistance(start, end);
         if (distance <= 0) {
-            throw new RuntimeException("Distance must be positive");
+            throw new IllegalArgumentException("Distance must be positive");
         }
 
         BigDecimal finalPrice = tariff.getPricePerKm()
@@ -67,8 +66,8 @@ public class OrderServiceImpl implements OrderService {
 
         Users passenger = userService.getUserByEmail(authentication.getName());
         if (passenger == null) {
-//            throw new UserNotFoundException("User not found");
-            throw new RuntimeException("User not found");
+            throw new EntityNotFoundException("User not found");
+
         }
 
         Orders order = new Orders();
@@ -100,7 +99,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Orders getOrderById(Long id) {
         return orderRepository.findById(id).orElseThrow(
-                () -> new RuntimeException("Order not found")
+                () -> new EntityNotFoundException("Order not found")
         );
     }
 
@@ -109,8 +108,11 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication) {
         Users passenger = userService.getUserByEmail(authentication.getName());
+
         List<PassengerOrderResponse> passengerOrders = new ArrayList<>();
+
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
+
             List<Orders> orders = orderRepository.getAllByPassenger(passenger);
             orders.stream().forEach(order -> {
                 passengerOrders.add(new PassengerOrderResponse(
@@ -127,7 +129,7 @@ public class OrderServiceImpl implements OrderService {
             });
             return passengerOrders;
         }else{
-            throw new RuntimeException("Driver does not exist");
+            throw new IllegalArgumentException("for only passenger");
         }
     }
 
@@ -135,6 +137,7 @@ public class OrderServiceImpl implements OrderService {
     public void cancelOrder(Authentication authentication, Long orderId) {
         Users user = userService.getUserByEmail(authentication.getName());
         Orders order = getOrderById(orderId);
+
         if (order.getPassenger() == user && order.getStatus() == OrderStatus.NEW) {
             order.setStatus(OrderStatus.CANCELED);
             orderRepository.save(order);
@@ -165,8 +168,8 @@ public class OrderServiceImpl implements OrderService {
 //    }
 
 
-
-    public double calculateDistance(String start1, String end1) {
+    @Override
+    public double calculateDistance(@NotNull String start1, @NotNull String end1) {
 
 
 //    String startLocation = start1;

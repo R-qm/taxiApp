@@ -12,5 +12,6 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TariffUpdateRequest {
     private Long id;
+    private String nameTariff;
     private BigDecimal pricePerKm;
 }
