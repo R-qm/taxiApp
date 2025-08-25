@@ -1,9 +1,8 @@
 package com.example.taxiApp.controllers;
 
-import com.example.taxiApp.models.dto.request.OrderRequest;
+import com.example.taxiApp.models.dto.request.PassengerOrderRequest;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.service.OrderService;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,8 +19,8 @@ public class PassengerController {
 
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @PostMapping
-    public ResponseEntity<?> createOrder(Authentication auth, @RequestBody OrderRequest orderRequest) {
-        Orders order = orderService.createOrder(auth, orderRequest);
+    public ResponseEntity<?> createOrder(Authentication auth, @RequestBody PassengerOrderRequest passengerOrderRequest) {
+        Orders order = orderService.createOrder(auth, passengerOrderRequest);
         return new ResponseEntity<>(order, HttpStatus.CREATED);
     }
 

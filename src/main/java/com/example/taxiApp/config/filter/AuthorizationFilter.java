@@ -37,7 +37,6 @@ public class AuthorizationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        System.out.println(secret);
         String requestedApi = request.getServletPath();
 
         // Пропускаем публичные эндпоинты

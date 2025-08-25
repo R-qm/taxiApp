@@ -26,17 +26,18 @@ public class DriverServiceImpl implements DriverService {
 
     private final UserService userService;
     private final UserRepository userRepository;
-    private final OrderService orderService;
     private final OrderRepository orderRepository;
 
     @Override
-    public Users updateLocation(Authentication authentication, String location) {
+    public String updateLocation(Authentication authentication, String location) {
         Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
         if (user.get().getRole().equals(Role.ROLE_DRIVER)) {
             user.get().setLocation(location);
-            return userRepository.save(user.get());
+            userRepository.save(user.get());
+            return String.format("Successfully updated location: %s", location);
         }else {
-            return null;
+            //TODO
+            throw new RuntimeException("error");
         }
     }
 

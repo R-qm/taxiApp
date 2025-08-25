@@ -1,12 +1,17 @@
 package com.example.taxiApp.service.impl;
 
 import com.example.taxiApp.dao.UserRepository;
+import com.example.taxiApp.models.dto.request.UserRegisterRequest;
 import com.example.taxiApp.models.dto.request.UserUpdateResponse;
 import com.example.taxiApp.models.entity.Users;
+import com.example.taxiApp.models.enums.Role;
 import com.example.taxiApp.models.enums.UserStatus;
 import com.example.taxiApp.service.UserService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,7 +22,23 @@ import java.util.Optional;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-
+    private final PasswordEncoder passwordEncoder;
+    @Override
+    public void register(UserRegisterRequest registerRequest) {
+        Users users = new Users();
+        users.setEmail(registerRequest.getEmail());
+        users.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+        users.setFullName(registerRequest.getFullName());
+        users.setPhone(registerRequest.getPhone());
+        users.setUserStatus(UserStatus.ACTIVE);
+        if(registerRequest.getRole().equals("PASSENGER")){
+            users.setRole(Role.ROLE_PASSENGER);
+        }
+        if (registerRequest.getRole().equals("DRIVER")){
+            users.setRole(Role.ROLE_DRIVER);
+        }
+        userRepository.save(users);
+    }
 
     @Override
     public Users createUser(Users user) {
@@ -45,15 +66,15 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUser(Long id) {
+    public void blockedUnBlockedUser(Long id) {
         Optional<Users> user = userRepository.findById(id);
-        if (user.get().getUserStatus() == UserStatus.BLOCKED) {
-            throw new RuntimeException("User is blocked");
-        }
         if (user.isPresent()) {
-            user.get().setUserStatus(UserStatus.BLOCKED);
+            if (user.get().getUserStatus() == UserStatus.ACTIVE) {
+                user.get().setUserStatus(UserStatus.BLOCKED);
+            }else{
+                user.get().setUserStatus(UserStatus.ACTIVE);}
         }else {
-            throw new RuntimeException("User not found");
+            throw new EntityNotFoundException(String.format("User with id %s not found", id));
         }
         userRepository.save(user.get());
     }

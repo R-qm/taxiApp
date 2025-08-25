@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 public interface UserRepository extends JpaRepository<Users, Long> {
     Users findUserByEmail(String email);
 
-    @Query("SELECT u FROM Users u WHERE u.email = :email")
-    Users findUserByUsername(@Param("email")Object unknownAttr1);
+//    @Query("SELECT u FROM Users u WHERE u.email = :email")
+//    Users findUserByUsername(@Param("email")Object unknownAttr1);
+
 }

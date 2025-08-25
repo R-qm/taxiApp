@@ -1,7 +1,7 @@
 package com.example.taxiApp.service.impl;
 
 import com.example.taxiApp.dao.OrderRepository;
-import com.example.taxiApp.models.dto.request.OrderRequest;
+import com.example.taxiApp.models.dto.request.PassengerOrderRequest;
 import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Tariff;
@@ -11,14 +11,17 @@ import com.example.taxiApp.models.enums.Role;
 import com.example.taxiApp.service.OrderService;
 import com.example.taxiApp.service.TariffService;
 import com.example.taxiApp.service.UserService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,43 +39,63 @@ public class OrderServiceImpl implements OrderService {
 
     @Transactional
     @Override
-    public Orders createOrder(Authentication authentication, OrderRequest orderRequest) {
-
-        final Optional<Tariff> tariff = Optional.ofNullable(tariffService.getTariffByName(orderRequest.getTariffName()));
-        if (tariff.isEmpty()) {
-            throw new RuntimeException("Tariff does not exist");
+    public PassengerOrderResponse createOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
+        // Проверяем аутентификацию
+        if (authentication == null || authentication.getName() == null) {
+            throw new AuthenticationCredentialsNotFoundException("User not authenticated");
         }
-        double distance = calculateDistance(orderRequest.getStartLocation(), orderRequest.getEndLocation());
-        BigDecimal finalPrice = tariff.get().getPricePerKm().multiply(BigDecimal.valueOf(distance)).setScale(0, BigDecimal.ROUND_HALF_UP);
 
-//        BigDecimal price = tariff.get().getPricePerKm();
-//        BigDecimal distanceDB = BigDecimal.valueOf(distance);
-//
-//        BigDecimal finalPrice = price.multiply(distanceDB);
-//        BigDecimal finalPriceRoundUp = finalPrice.setScale(2, BigDecimal.ROUND_HALF_UP);
+        // Получаем тариф
+        Tariff tariff = tariffService.getTariffByName(passengerOrderRequest.getTariffName());
+        if (tariff == null) {
+            //TODO
+//            throw new TariffNotFoundException("Tariff does not exist");
+            throw new EntityNotFoundException(String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
+        }
+
+        String start = passengerOrderRequest.getStartLocation();
+        String end = passengerOrderRequest.getEndLocation();
+
+        double distance = calculateDistance(start, end);
+        if (distance <= 0) {
+            throw new RuntimeException("Distance must be positive");
+        }
+
+        BigDecimal finalPrice = tariff.getPricePerKm()
+                .multiply(BigDecimal.valueOf(distance))
+                .setScale(0, RoundingMode.HALF_UP);
+
+        Users passenger = userService.getUserByEmail(authentication.getName());
+        if (passenger == null) {
+//            throw new UserNotFoundException("User not found");
+            throw new RuntimeException("User not found");
+        }
 
         Orders order = new Orders();
-        order.setPassenger(userService.getUserByEmail(authentication.getName()));
-        order.setStartLocation(orderRequest.getStartLocation());
-        order.setEndLocation(orderRequest.getEndLocation());
-        order.setTariff(tariff.get());
+        order.setPassenger(passenger);
+        order.setStartLocation(start);
+        order.setEndLocation(end);
+        order.setTariff(tariff);
         order.setCreatedAt(Instant.now());
         order.setDistanceKm(distance);
         order.setPrice(finalPrice);
         order.setStatus(OrderStatus.NEW);
-        System.out.println(order);
-        return orderRepository.save(order);
+        order = orderRepository.save(order);
+
+        return new PassengerOrderResponse(
+                order.getId(),
+                order.getPassenger().getUsername(),
+                order.getStartLocation(),
+                order.getEndLocation(),
+                order.getDistanceKm(),
+                order.getTariff().getName(),
+                order.getPrice(),
+                order.getStatus(),
+                order.getCreatedAt()
+        );
     }
 
-    @Override
-    public Orders updateOrder(Authentication authentication, OrderRequest orderRequest) {
-        return null;
-    }
 
-    @Override
-    public Orders deleteOrder(Authentication authentication, OrderRequest orderRequest) {
-        return null;
-    }
 
     @Override
     public Orders getOrderById(Long id) {
@@ -81,15 +104,7 @@ public class OrderServiceImpl implements OrderService {
         );
     }
 
-    @Override
-    public Orders getOrdersByDriverId(Long driverId) {
-        Users driver = userService.getUserById(driverId);
-        if (driver.getRole() == Role.ROLE_DRIVER) {
-            return orderRepository.getOrdersByDriver(driver);
-        }else{
-            throw new RuntimeException("Driver does not exist");
-        }
-    }
+
 
     @Override
     public List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication) {
@@ -124,9 +139,32 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus(OrderStatus.CANCELED);
             orderRepository.save(order);
         }else {
-            throw new RuntimeException("Order not found");
+            throw new EntityNotFoundException(String.format("Order with id %s not found", orderId));
         }
     }
+
+
+    //    @Override
+//    public Orders updateOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
+//        return null;
+//    }
+//
+//    @Override
+//    public Orders deleteOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
+//        return null;
+//    }
+
+    //    @Override
+//    public Orders getOrdersByDriverId(Long driverId) {
+//        Users driver = userService.getUserById(driverId);
+//        if (driver.getRole() == Role.ROLE_DRIVER) {
+//            return orderRepository.getOrdersByDriver(driver);
+//        }else{
+//            throw new RuntimeException("Driver does not exist");
+//        }
+//    }
+
+
 
     public double calculateDistance(String start1, String end1) {
 

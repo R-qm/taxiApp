@@ -1,7 +1,9 @@
 package com.example.taxiApp.controllers;
 
+import com.example.taxiApp.models.dto.request.UserRegisterRequest;
 import com.example.taxiApp.models.entity.Users;
 import com.example.taxiApp.service.UserService;
+import jakarta.annotation.security.PermitAll;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,13 @@ import java.util.List;
 public class UserController {
     private final UserService userService;
 
+    @PermitAll
+    @PostMapping("/register")
+    public ResponseEntity<?> registerUser(@RequestBody UserRegisterRequest userRegisterRequest) {
+        userService.register(userRegisterRequest);
+        return new ResponseEntity<>("successful registration", HttpStatus.CREATED);
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     public ResponseEntity<?> createUser(@RequestBody Users user) {
@@ -25,7 +34,7 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/deleted")
     public ResponseEntity<String> deleteUser(@RequestParam Long id) {
-        userService.deleteUser(id);
+        userService.blockedUnBlockedUser(id);
         return new ResponseEntity<>("Deleted", HttpStatus.OK);
     }
 

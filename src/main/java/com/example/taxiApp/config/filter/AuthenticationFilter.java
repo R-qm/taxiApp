@@ -103,7 +103,6 @@ public class AuthenticationFilter extends UsernamePasswordAuthenticationFilter {
                 .refreshToken(refreshAccessToken)
                 .build();
 
-        System.out.println(tokenResponse);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         new ObjectMapper()
                 .writeValue(response.getOutputStream(), tokenResponse);
