@@ -25,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -75,7 +77,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStartLocation(start);
         order.setEndLocation(end);
         order.setTariff(tariff);
-        order.setCreatedAt(Instant.now());
+        order.setCreatedAt(LocalDateTime.now());
         order.setDistanceKm(distance);
         order.setPrice(finalPrice);
         order.setStatus(OrderStatus.NEW);
@@ -134,6 +136,38 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public List<PassengerOrderResponse> getAllPassengerOrdersSortedDate(Authentication authentication) {
+        Users passenger = userService.getUserByEmail(authentication.getName());
+
+        List<PassengerOrderResponse> passengerOrders = new ArrayList<>();
+
+        if (passenger.getRole() == Role.ROLE_PASSENGER) {
+
+            List<Orders> orders = orderRepository.getAllByPassenger(passenger);
+            orders.stream().forEach(order -> {
+                passengerOrders.add(new PassengerOrderResponse(
+                        order.getId(),
+                        order.getPassenger().getFullName(),
+                        order.getStartLocation(),
+                        order.getEndLocation(),
+                        order.getDistanceKm(),
+                        order.getTariff().getName(),
+                        order.getPrice(),
+                        order.getStatus(),
+                        order.getCreatedAt()
+                ));
+            });
+            passengerOrders.stream().sorted(Comparator.comparing(PassengerOrderResponse::getCreatedAt).reversed())
+                    .toList();
+            return passengerOrders;
+        }else{
+            throw new IllegalArgumentException("for only passenger");
+        }
+    }
+
+
+
+    @Override
     public void cancelOrder(Authentication authentication, Long orderId) {
         Users user = userService.getUserByEmail(authentication.getName());
         Orders order = getOrderById(orderId);
@@ -142,7 +176,7 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus(OrderStatus.CANCELED);
             orderRepository.save(order);
         }else {
-            throw new EntityNotFoundException(String.format("Order with id %s not found", orderId));
+            throw new IllegalArgumentException(String.format("Order with id %s not found", orderId));
         }
     }
 

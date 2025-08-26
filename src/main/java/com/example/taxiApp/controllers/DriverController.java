@@ -15,6 +15,7 @@ public class DriverController {
 
     private final DriverService driverService;
 
+
     @PostMapping("/Location")
     public ResponseEntity<?> updateLocation(Authentication authentication, @RequestParam String location) {
         return new ResponseEntity<>(driverService.updateLocation(authentication,location), HttpStatus.OK);
@@ -37,7 +38,7 @@ public class DriverController {
         return new ResponseEntity<>(driverService.startOrder(authentication,id), HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
+    @PreAuthorize("hasRole('DRIVER')")
     @PatchMapping("/{id}/completed")
     public ResponseEntity<?> completeOrder(Authentication authentication, @PathVariable Long id) {
         return new ResponseEntity<>(driverService.completeOrder(authentication,id), HttpStatus.OK);

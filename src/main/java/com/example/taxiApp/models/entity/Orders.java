@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Data
 @AllArgsConstructor
@@ -51,10 +52,10 @@ public class Orders {
 
     @NotNull
     @Column(name = "\"createdAt\"", nullable = false)
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 
     @Column(name = "\"updatedAt\"")
-    private Instant updatedAt;
+    private LocalDateTime updatedAt;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

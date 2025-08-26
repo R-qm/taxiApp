@@ -57,7 +57,6 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-resources/**",
                                 "/webjars/**",
-                                "/v3/api-docs",
                                 "index.html#/**"
                         ).permitAll()
                         .requestMatchers("/api/**").authenticated()

@@ -14,6 +14,7 @@ public interface OrderService {
     PassengerOrderResponse createOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest);
     Orders getOrderById(Long id);
     List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication);
+    List<PassengerOrderResponse> getAllPassengerOrdersSortedDate(Authentication authentication);
     void cancelOrder(Authentication authentication, Long orderId );
     double calculateDistance(@NotNull String start1, @NotNull String end1);
 

@@ -23,19 +23,24 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
     @Override
     public void register(UserRegisterRequest registerRequest) {
+
         Users users = new Users();
         users.setEmail(registerRequest.getEmail());
         users.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         users.setFullName(registerRequest.getFullName());
         users.setPhone(registerRequest.getPhone());
         users.setUserStatus(UserStatus.ACTIVE);
+
         if(registerRequest.getRole().equals("PASSENGER")){
             users.setRole(Role.ROLE_PASSENGER);
+
         }
         if (registerRequest.getRole().equals("DRIVER")){
             users.setRole(Role.ROLE_DRIVER);
+
         }
         userRepository.save(users);
     }
@@ -57,11 +62,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Users updateUser(Authentication authentication, UserUpdateResponse updateResponse) {
+
         Users users = (Users) userRepository.findUserByEmail(authentication.getName());
         users.setFullName(updateResponse.getFullName());
         users.setPhone(updateResponse.getPhone());
         users.setEmail(updateResponse.getEmail());
         users.setPassword(updateResponse.getPassword());
+
         return userRepository.save(users);
     }
 

@@ -37,6 +37,12 @@ public class PassengerController {
         return new ResponseEntity<>(orderService.getAllPassengerOrders(auth), HttpStatus.OK);
     }
 
+    @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
+    @GetMapping("/myS")
+    public ResponseEntity<?> getMyOrdersSortedByData(Authentication auth) {
+        return new ResponseEntity<>(orderService.getAllPassengerOrdersSortedDate(auth), HttpStatus.OK);
+    }
+
 
 
 }

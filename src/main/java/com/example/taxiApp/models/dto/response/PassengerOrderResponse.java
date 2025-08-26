@@ -6,6 +6,7 @@ import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -21,6 +22,6 @@ public class PassengerOrderResponse {
     String tariff;
     BigDecimal price;
     OrderStatus status;
-    Instant createdAt;
+    LocalDateTime createdAt;
 
 }

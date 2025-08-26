@@ -4,6 +4,7 @@ import com.example.taxiApp.models.dto.request.TariffRequest;
 import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
 import com.example.taxiApp.models.entity.Tariff;
 import com.example.taxiApp.service.TariffService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,8 @@ public class TariffController {
 
     private final TariffService tariffService;
 
+
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     public ResponseEntity<?> createTariff(@RequestBody TariffRequest tariffRequest) {
@@ -26,6 +29,8 @@ public class TariffController {
         return new ResponseEntity<>(tariff, HttpStatus.CREATED);
     }
 
+
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/tariffUpdate")
     public ResponseEntity<?> updateTariff(@RequestBody TariffUpdateRequest tariffUpdateRequest) {
@@ -33,6 +38,8 @@ public class TariffController {
         return new ResponseEntity<>(tariff, HttpStatus.OK);
     }
 
+
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<?> getTariffById(@PathVariable Long id) {
@@ -40,6 +47,7 @@ public class TariffController {
         return new ResponseEntity<>(tariff, HttpStatus.OK);
     }
 
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllTariffs() {
@@ -47,6 +55,7 @@ public class TariffController {
         return new ResponseEntity<>(tariffs, HttpStatus.OK);
     }
 
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/deleted")
     public ResponseEntity<?> deleteTariff(@RequestParam Long id) {

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +34,7 @@ public class DriverServiceImpl implements DriverService {
     @Override
     public String updateLocation(Authentication authentication, String location) {
 //        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-        Users user = (Users) authentication.getPrincipal();
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
 
         if (user.getRole().equals(Role.ROLE_DRIVER)) {
             user.setLocation(location);
@@ -48,11 +49,11 @@ public class DriverServiceImpl implements DriverService {
     @Override
     public List<OrderForDriverResponse> getOrders(Authentication authentication) {
 //        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-        Users user = (Users) authentication.getPrincipal();
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
         List<Orders> orders = orderRepository.findAll();
         List<OrderForDriverResponse> orders1 = new ArrayList<>();
         orders.forEach(order -> {
-            if (orderService.calculateDistance(order.getStartLocation(),user.getLocation()) <= 10){
+            if (orderService.calculateDistance(order.getStartLocation(),user.getLocation()) <= 5 && order.getStatus().equals(OrderStatus.NEW)) {
                 orders1.add(new OrderForDriverResponse(
                         order.getId(),
                         order.getPassenger().getFullName(),
@@ -74,7 +75,7 @@ public class DriverServiceImpl implements DriverService {
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")
         );
-        Users user = (Users) authentication.getPrincipal();
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
 
         if (order.getStatus().equals(OrderStatus.COMPLETED)) {
             throw new IllegalArgumentException("order is COMPLETED");
@@ -82,12 +83,10 @@ public class DriverServiceImpl implements DriverService {
         }else if(order.getStatus().equals(OrderStatus.CANCELED)) {
             throw new IllegalArgumentException("order is CANCELED");
 
-        }else if(order.getDriver() == null ) {
-            throw new IllegalArgumentException("driver is null");
         }else {
             order.setDriver(user);
             order.setStatus(OrderStatus.ACCEPTED);
-            order.setUpdatedAt(Instant.now());
+            order.setUpdatedAt(LocalDateTime.now());
             orderRepository.save(order);
             return String.format("Order: %s accepted ", order.getId());
         }
@@ -99,7 +98,7 @@ public class DriverServiceImpl implements DriverService {
     public String startOrder(Authentication authentication, Long orderId) {
 //        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
 //        Optional<Orders> order = orderRepository.findById(orderId);
-        Users user = (Users) authentication.getPrincipal();
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")
         );
@@ -112,7 +111,7 @@ public class DriverServiceImpl implements DriverService {
 
         }else{
             order.setStatus(OrderStatus.IN_PROGRESS);
-            order.setUpdatedAt(Instant.now());
+            order.setUpdatedAt(LocalDateTime.now());
             orderRepository.save(order);
             return String.format("Order: %s started ", order.getId());
         }
@@ -124,19 +123,19 @@ public class DriverServiceImpl implements DriverService {
     public String completeOrder(Authentication authentication, Long orderId) {
 //        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
 //        Optional<Orders> order = orderRepository.findById(orderId);
-        Users user = (Users) authentication.getPrincipal();
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")
         );
 
-        if (order.getDriver().equals(user)){
+        if (!order.getDriver().equals(user)){
             throw new IllegalArgumentException("this order is not for this driver");
 
-        }else if (order.getStatus().equals(OrderStatus.IN_PROGRESS)){
+        }else if (!order.getStatus().equals(OrderStatus.IN_PROGRESS)){
             throw new IllegalArgumentException("this order is not started");
         }else{
             order.setStatus(OrderStatus.COMPLETED);
-            order.setUpdatedAt(Instant.now());
+            order.setUpdatedAt(LocalDateTime.now());
             orderRepository.save(order);
             return String.format("Order: %s completed ", order.getId());
         }
