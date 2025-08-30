@@ -1,7 +1,7 @@
 package com.example.taxiApp.service.impl;
 
-import com.example.taxiApp.dao.OrderRepository;
-import com.example.taxiApp.dao.UserRepository;
+import com.example.taxiApp.repository.OrderRepository;
+import com.example.taxiApp.repository.UserRepository;
 import com.example.taxiApp.models.dto.response.OrderForDriverResponse;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Users;
@@ -16,11 +16,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor

@@ -1,6 +1,6 @@
 package com.example.taxiApp.service.impl;
 
-import com.example.taxiApp.dao.TariffRepository;
+import com.example.taxiApp.repository.TariffRepository;
 import com.example.taxiApp.models.dto.request.TariffRequest;
 import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
 import com.example.taxiApp.models.entity.Tariff;

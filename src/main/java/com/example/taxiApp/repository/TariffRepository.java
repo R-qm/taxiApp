@@ -1,4 +1,4 @@
-package com.example.taxiApp.dao;
+package com.example.taxiApp.repository;
 
 import com.example.taxiApp.models.entity.Tariff;
 import org.springframework.data.jpa.repository.JpaRepository;

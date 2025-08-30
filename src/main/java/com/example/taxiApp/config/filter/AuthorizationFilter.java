@@ -40,8 +40,9 @@ public class AuthorizationFilter extends OncePerRequestFilter {
         String requestedApi = request.getServletPath();
 
         // Пропускаем публичные эндпоинты
-        if (requestedApi.equals("/api/auth/register") ||
-                requestedApi.equals("/api/auth/login")) {
+        if (requestedApi.equals("/api/users/register")
+//                || requestedApi.equals("/api/auth/login")
+        ) {
             filterChain.doFilter(request, response);
             return;
         }

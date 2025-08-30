@@ -1,6 +1,6 @@
 package com.example.taxiApp.service.impl;
 
-import com.example.taxiApp.dao.OrderRepository;
+import com.example.taxiApp.repository.OrderRepository;
 import com.example.taxiApp.models.dto.request.PassengerOrderRequest;
 import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
 import com.example.taxiApp.models.entity.Orders;
@@ -8,12 +8,12 @@ import com.example.taxiApp.models.entity.Tariff;
 import com.example.taxiApp.models.entity.Users;
 import com.example.taxiApp.models.enums.OrderStatus;
 import com.example.taxiApp.models.enums.Role;
+import com.example.taxiApp.models.enums.UserStatus;
 import com.example.taxiApp.service.OrderService;
 import com.example.taxiApp.service.TariffService;
 import com.example.taxiApp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -24,12 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -47,11 +45,17 @@ public class OrderServiceImpl implements OrderService {
         if (authentication == null || authentication.getName() == null) {
             throw new AuthenticationCredentialsNotFoundException("User not authenticated");
         }
+        if (userService.getUserByEmail(authentication.getName()).getUserStatus() == UserStatus.BLOCKED) {
+            throw new AuthenticationCredentialsNotFoundException("User is blocked");
+        }
 
         Tariff tariff = tariffService.getTariffByName(passengerOrderRequest.getTariffName());
         if (tariff == null) {
 //            throw new TariffNotFoundException("Tariff does not exist");
             throw new EntityNotFoundException(String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
+        }
+        if (tariff.getActive()){
+            throw new IllegalArgumentException("Tariff is not active");
         }
 
         String start = passengerOrderRequest.getStartLocation();
@@ -85,11 +89,12 @@ public class OrderServiceImpl implements OrderService {
 
         return new PassengerOrderResponse(
                 order.getId(),
-                order.getPassenger().getUsername(),
+                order.getPassenger().getFullName(),
                 order.getStartLocation(),
                 order.getEndLocation(),
                 order.getDistanceKm(),
                 order.getTariff().getName(),
+                order.getTariff().getPricePerKm(),
                 order.getPrice(),
                 order.getStatus(),
                 order.getCreatedAt()
@@ -124,6 +129,7 @@ public class OrderServiceImpl implements OrderService {
                         order.getEndLocation(),
                         order.getDistanceKm(),
                         order.getTariff().getName(),
+                        order.getTariff().getPricePerKm(),
                         order.getPrice(),
                         order.getStatus(),
                         order.getCreatedAt()
@@ -152,6 +158,7 @@ public class OrderServiceImpl implements OrderService {
                         order.getEndLocation(),
                         order.getDistanceKm(),
                         order.getTariff().getName(),
+                        order.getTariff().getPricePerKm(),
                         order.getPrice(),
                         order.getStatus(),
                         order.getCreatedAt()
@@ -176,7 +183,7 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus(OrderStatus.CANCELED);
             orderRepository.save(order);
         }else {
-            throw new IllegalArgumentException(String.format("Order with id %s not found", orderId));
+            throw new IllegalArgumentException(String.format("the order(id:%s ) has already been accepted ", orderId));
         }
     }
 

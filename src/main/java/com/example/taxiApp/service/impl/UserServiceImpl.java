@@ -1,6 +1,6 @@
 package com.example.taxiApp.service.impl;
 
-import com.example.taxiApp.dao.UserRepository;
+import com.example.taxiApp.repository.UserRepository;
 import com.example.taxiApp.models.dto.request.UserRegisterRequest;
 import com.example.taxiApp.models.dto.request.UserUpdateResponse;
 import com.example.taxiApp.models.entity.Users;
@@ -9,7 +9,6 @@ import com.example.taxiApp.models.enums.UserStatus;
 import com.example.taxiApp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,10 +36,11 @@ public class UserServiceImpl implements UserService {
         if(registerRequest.getRole().equals("PASSENGER")){
             users.setRole(Role.ROLE_PASSENGER);
 
-        }
-        if (registerRequest.getRole().equals("DRIVER")){
+        }else if (registerRequest.getRole().equals("DRIVER")){
             users.setRole(Role.ROLE_DRIVER);
 
+        }else{
+            throw new IllegalArgumentException("Invalid role");
         }
         userRepository.save(users);
     }

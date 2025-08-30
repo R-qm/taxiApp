@@ -1,5 +1,6 @@
 package com.example.taxiApp.models.dto.request;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Data;
@@ -11,7 +12,9 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 
 public class TariffRequest {
+    @NotNull
     private String name;
+    @NotNull
     private BigDecimal pricePerKm;
 
 }

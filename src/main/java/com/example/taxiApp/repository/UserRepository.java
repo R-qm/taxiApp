@@ -1,9 +1,7 @@
-package com.example.taxiApp.dao;
+package com.example.taxiApp.repository;
 
 import com.example.taxiApp.models.entity.Users;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository

@@ -1,6 +1,5 @@
-package com.example.taxiApp.dao;
+package com.example.taxiApp.repository;
 
-import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Users;
 import jakarta.validation.constraints.NotNull;

@@ -20,6 +20,7 @@ public class PassengerOrderResponse {
     String endLocation;
     Double distanceKm;
     String tariff;
+    BigDecimal pricePerKm;
     BigDecimal price;
     OrderStatus status;
     LocalDateTime createdAt;

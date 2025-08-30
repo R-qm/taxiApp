@@ -1,7 +1,7 @@
 package com.example.taxiApp.service.impl;
 
 
-import com.example.taxiApp.dao.UserRepository;
+import com.example.taxiApp.repository.UserRepository;
 import com.example.taxiApp.models.entity.Users;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
