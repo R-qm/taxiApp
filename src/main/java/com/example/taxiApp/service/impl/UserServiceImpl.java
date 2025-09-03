@@ -26,23 +26,28 @@ public class UserServiceImpl implements UserService {
     @Override
     public void register(UserRegisterRequest registerRequest) {
 
-        Users users = new Users();
-        users.setEmail(registerRequest.getEmail());
-        users.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
-        users.setFullName(registerRequest.getFullName());
-        users.setPhone(registerRequest.getPhone());
-        users.setUserStatus(UserStatus.ACTIVE);
+       if(userRepository.findUserByEmail(registerRequest.getEmail()) == null){
+           Users users = new Users();
+           users.setEmail(registerRequest.getEmail());
+           users.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+           users.setFullName(registerRequest.getFullName());
+           users.setPhone(registerRequest.getPhone());
+           users.setUserStatus(UserStatus.ACTIVE);
 
-        if(registerRequest.getRole().equals("PASSENGER")){
-            users.setRole(Role.ROLE_PASSENGER);
+           if(registerRequest.getRole().equals("PASSENGER")){
+               users.setRole(Role.ROLE_PASSENGER);
 
-        }else if (registerRequest.getRole().equals("DRIVER")){
-            users.setRole(Role.ROLE_DRIVER);
+           }else if (registerRequest.getRole().equals("DRIVER")){
+               users.setRole(Role.ROLE_DRIVER);
 
-        }else{
-            throw new IllegalArgumentException("Invalid role");
-        }
-        userRepository.save(users);
+           }else{
+               throw new IllegalArgumentException("Invalid role");
+           }
+           userRepository.save(users);
+           }else{
+           throw new IllegalArgumentException("User with this email already exists");
+       }
+
     }
 
     @Override
