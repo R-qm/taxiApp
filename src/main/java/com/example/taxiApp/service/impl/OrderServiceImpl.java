@@ -54,22 +54,25 @@ public class  OrderServiceImpl implements OrderService {
         if (userService.getUserByEmail(authentication.getName()).getUserStatus() == UserStatus.BLOCKED) {
             throw new AuthenticationCredentialsNotFoundException("User is blocked");
         }
+        Users passenger = userService.getUserByEmail(authentication.getName());
+        if (passenger == null) {
+            throw new EntityNotFoundException("User not found");
+        }
         if (!coordinateValidator(passengerOrderRequest.getStartLocation())){
             throw new IllegalArgumentException("Invalid start location");
         }
         if (!coordinateValidator(passengerOrderRequest.getEndLocation())){
             throw new IllegalArgumentException("Invalid end location");
         }
-
         Tariff tariff = tariffService.getTariffByName(passengerOrderRequest.getTariffName());
         if (tariff == null) {
-//            throw new TariffNotFoundException("Tariff does not exist");
             throw new EntityNotFoundException(
                     String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
         }
         if (tariff.getActive()){
             throw new IllegalArgumentException("Tariff is not active");
         }
+
 
         String start = passengerOrderRequest.getStartLocation();
         String end = passengerOrderRequest.getEndLocation();
@@ -83,11 +86,6 @@ public class  OrderServiceImpl implements OrderService {
                 .multiply(BigDecimal.valueOf(distance))
                 .setScale(0, RoundingMode.HALF_UP);
 
-        Users passenger = userService.getUserByEmail(authentication.getName());
-        if (passenger == null) {
-            throw new EntityNotFoundException("User not found");
-
-        }
 
         Orders order = new Orders();
         order.setPassenger(passenger);
@@ -99,7 +97,6 @@ public class  OrderServiceImpl implements OrderService {
         order.setPrice(finalPrice);
         order.setStatus(OrderStatus.NEW);
         orderRepository.save(order);
-
 
 
         return orderMapping.toDto(order);
@@ -121,26 +118,11 @@ public class  OrderServiceImpl implements OrderService {
     public List<OrderResponse> getAllPassengerOrders(Authentication authentication) {
         Users passenger = userService.getUserByEmail(authentication.getName());
 
-        List<OrderResponse> passengerOrders = new ArrayList<>();
 
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
 
             List<Orders> orders = orderRepository.getAllByPassenger(passenger);
-            orders.stream().forEach(order -> {
-                passengerOrders.add(new OrderResponse(
-                        order.getId(),
-                        order.getPassenger().getFullName(),
-                        order.getStartLocation(),
-                        order.getEndLocation(),
-                        order.getDistanceKm(),
-                        order.getTariff().getName(),
-                        order.getTariff().getPricePerKm(),
-                        order.getPrice(),
-                        order.getStatus(),
-                        order.getCreatedAt()
-                ));
-            });
-            return passengerOrders;
+            return orderMapping.toDtoList(orders);
         }else{
             throw new IllegalArgumentException("for only passenger");
         }
@@ -152,22 +134,10 @@ public class  OrderServiceImpl implements OrderService {
 
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
 
-        List<Orders> orders = orderRepository.getAllByPassenger(passenger);
+            List<Orders> orders = orderRepository.getAllByPassenger(passenger);
 
-            List<OrderResponse> passengerOrders = orders.stream()
-                    .map(order -> new OrderResponse(
-                            order.getId(),
-                            order.getPassenger().getFullName(),
-                            order.getStartLocation(),
-                            order.getEndLocation(),
-                            order.getDistanceKm(),
-                            order.getTariff().getName(),
-                            order.getTariff().getPricePerKm(),
-                            order.getPrice(),
-                            order.getStatus(),
-                            order.getCreatedAt()
-                    ))
-                    .sorted(Comparator.comparing(OrderResponse::getCreatedAt).reversed()) // сортировка по дате
+            List<OrderResponse> passengerOrders = orderMapping.toDtoList(orders).stream()
+                    .sorted(Comparator.comparing(OrderResponse::getCreatedAt).reversed())
                     .toList();
             return passengerOrders;
         }else{
@@ -192,17 +162,20 @@ public class  OrderServiceImpl implements OrderService {
 
     @Transactional
     @Override
-    public List<OrderResponse> getOrders(Authentication authentication) {
+    public List<OrderForDriverResponse> getOrders(Authentication authentication) {
 
         Users user = (Users) userService.getUserByEmail(authentication.getName());
+
         List<Orders> orders = orderRepository.findAll();
-        List<OrderResponse> orders1 = new ArrayList<>();
+        List<OrderForDriverResponse> orders1 = new ArrayList<>();
         orders.forEach(order -> {
             if (calculateDistance(order.getStartLocation(),user.getLocation()) <= 5 &&
                     order.getStatus().equals(OrderStatus.NEW)) {
 
-                orders1.add(new OrderResponse(
+                orders1.add(
+                        new OrderForDriverResponse(
                         order.getId(),
+                                calculateDistance(order.getStartLocation(),user.getLocation()),
                         order.getPassenger().getFullName(),
                         order.getStartLocation(),
                         order.getEndLocation(),
@@ -210,7 +183,6 @@ public class  OrderServiceImpl implements OrderService {
                         order.getTariff().getName(),
                         order.getTariff().getPricePerKm(),
                         order.getPrice(),
-                        order.getStatus(),
                         order.getCreatedAt()
                 ));
             }

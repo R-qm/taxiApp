@@ -31,10 +31,12 @@ public class DriverServiceImpl implements DriverService {
 
     @Override
     public String updateLocation(Authentication authentication, String location) {
-//        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
         Users user = (Users) userService.getUserByEmail(authentication.getName());
 
         if (user.getRole().equals(Role.ROLE_DRIVER)) {
+            if (orderService.coordinateValidator(location)) {
+                throw new IllegalArgumentException("Invalid location");
+            }
             user.setLocation(location);
             userRepository.save(user);
             return String.format("Successfully updated location: %s", location);
@@ -47,8 +49,7 @@ public class DriverServiceImpl implements DriverService {
     @Transactional
     @Override
     public String acceptOrder(Authentication authentication,Long orderId) {
-//        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-//        Optional<Orders> order = orderRepository.findById(orderId);
+
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")
         );
@@ -73,8 +74,7 @@ public class DriverServiceImpl implements DriverService {
     @Transactional
     @Override
     public String startOrder(Authentication authentication, Long orderId) {
-//        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-//        Optional<Orders> order = orderRepository.findById(orderId);
+
         Users user = (Users) userService.getUserByEmail(authentication.getName());
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")
@@ -98,8 +98,7 @@ public class DriverServiceImpl implements DriverService {
     @Transactional
     @Override
     public String completeOrder(Authentication authentication, Long orderId) {
-//        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-//        Optional<Orders> order = orderRepository.findById(orderId);
+
         Users user = (Users) userService.getUserByEmail(authentication.getName());
         Orders order = (Orders) orderRepository.findById(orderId).orElseThrow(
                 () -> new EntityNotFoundException("Order not found")

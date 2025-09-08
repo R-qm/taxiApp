@@ -1,6 +1,7 @@
 package com.example.taxiApp.models.dto.response;
 
 import com.example.taxiApp.models.entity.Tariff;
+import com.example.taxiApp.models.enums.OrderStatus;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,12 +16,14 @@ import java.time.LocalDateTime;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @AllArgsConstructor
 public class OrderForDriverResponse {
-    Long orderId;
-    String userName;
+    Long id;
+    double distanceToPassenger;
+    String name;
     String startLocation;
     String endLocation;
     Double distanceKm;
-    Tariff tariff;
+    String tariff;
+    BigDecimal pricePerKm;
     BigDecimal price;
     LocalDateTime createdAt;
 

@@ -19,7 +19,7 @@ public interface OrderService {
     void cancelOrder(Authentication authentication, Long orderId );
     double calculateDistance(@NotNull String start1, @NotNull String end1);
     boolean coordinateValidator(String coordinate);
-    List<OrderResponse> getOrders(Authentication authentication);
+    List<OrderForDriverResponse> getOrders(Authentication authentication);
 
 //    Orders getOrdersByDriverId(Long driverId);
 //    Orders updateOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest);

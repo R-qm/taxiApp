@@ -27,6 +27,12 @@ public class UserController {
         return new ResponseEntity<>("successful registration", HttpStatus.CREATED);
     }
 
+    @PermitAll
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody UserRegisterRequest userRegisterRequest) {
+        return new ResponseEntity<>("successful login", HttpStatus.CREATED);
+    }
+
     @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
