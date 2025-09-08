@@ -19,22 +19,23 @@ import org.springframework.web.bind.annotation.*;
 public class PassengerController {
 
     private final OrderService orderService;
-    private final TariffService tariffService;
 
+    @Tag(name = "Passenger")
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @PostMapping
     public ResponseEntity<?> createOrder(Authentication auth, @RequestBody PassengerOrderRequest passengerOrderRequest) {
         return new ResponseEntity<>(orderService.createOrder(auth, passengerOrderRequest), HttpStatus.CREATED);
     }
 
+//    @Tag(name = "Passenger")
+//    @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
+//    @GetMapping("/tariff")
+//    public ResponseEntity<?> getTariffs() {
+//
+//        return new ResponseEntity<>(tariffService.getAllTariffs(), HttpStatus.OK);
+//    }
 
-    @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getTariffById(@PathVariable Long id) {
-        Tariff tariff = tariffService.getTariffById(id);
-        return new ResponseEntity<>(tariff, HttpStatus.OK);
-    }
-
+    @Tag(name = "Passenger")
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<?> cancelOrder(Authentication auth, @PathVariable Long id) {
@@ -42,13 +43,14 @@ public class PassengerController {
         return new ResponseEntity<>("order cancelled", HttpStatus.OK);
     }
 
-
+    @Tag(name = "Passenger")
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @GetMapping("/my")
     public ResponseEntity<?> getMyOrders(Authentication auth) {
         return new ResponseEntity<>(orderService.getAllPassengerOrders(auth), HttpStatus.OK);
     }
 
+    @Tag(name = "Passenger")
     @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
     @GetMapping("/myS")
     public ResponseEntity<?> getMyOrdersSortedByData(Authentication auth) {

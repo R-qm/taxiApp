@@ -27,14 +27,14 @@ public class UserController {
         return new ResponseEntity<>("successful registration", HttpStatus.CREATED);
     }
 
-    @Tag(name = "Users")
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
     public ResponseEntity<?> createUser(@RequestBody Users user) {
         return new ResponseEntity<>(userService.createUser(user),HttpStatus.CREATED);
     }
 
-    @Tag(name = "Users")
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/deleted")
     public ResponseEntity<String> deleteUser(@RequestParam Long id) {
@@ -42,7 +42,7 @@ public class UserController {
         return new ResponseEntity<>("Deleted", HttpStatus.OK);
     }
 
-    @Tag(name = "Users")
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Users>> getAllUsers() {
@@ -50,7 +50,7 @@ public class UserController {
     }
 
 
-    @Tag(name = "Users")
+    @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<Users> getUserById(@PathVariable Long id) {

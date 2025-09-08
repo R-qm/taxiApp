@@ -43,27 +43,6 @@ public class DriverServiceImpl implements DriverService {
         }
     }
 
-    @Transactional
-    @Override
-    public List<OrderForDriverResponse> getOrders(Authentication authentication) {
-//        Optional<Users> user = Optional.ofNullable(userService.getUserByEmail(authentication.getName()));
-        Users user = (Users) userService.getUserByEmail(authentication.getName());
-        List<Orders> orders = orderRepository.findAll();
-        List<OrderForDriverResponse> orders1 = new ArrayList<>();
-        orders.forEach(order -> {
-            if (orderService.calculateDistance(order.getStartLocation(),user.getLocation()) <= 5 && order.getStatus().equals(OrderStatus.NEW)) {
-                orders1.add(new OrderForDriverResponse(
-                        order.getId(),
-                        order.getPassenger().getFullName(),
-                        order.getStartLocation(),
-                        order.getEndLocation(),
-                        order.getTariff(),
-                        order.getPrice()
-                ));
-            }
-        });
-        return orders1;
-    }
 
     @Transactional
     @Override

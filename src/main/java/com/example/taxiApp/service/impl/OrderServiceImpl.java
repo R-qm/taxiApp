@@ -1,8 +1,10 @@
 package com.example.taxiApp.service.impl;
 
+import com.example.taxiApp.mapping.OrderMapping;
+import com.example.taxiApp.models.dto.response.OrderForDriverResponse;
 import com.example.taxiApp.repository.OrderRepository;
 import com.example.taxiApp.models.dto.request.PassengerOrderRequest;
-import com.example.taxiApp.models.dto.response.PassengerOrderResponse;
+import com.example.taxiApp.models.dto.response.OrderResponse;
 import com.example.taxiApp.models.entity.Orders;
 import com.example.taxiApp.models.entity.Tariff;
 import com.example.taxiApp.models.entity.Users;
@@ -28,19 +30,23 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
-public class OrderServiceImpl implements OrderService {
+public class  OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final UserService userService;
     private final TariffService tariffService;
+    private final OrderMapping orderMapping;
 
 
     @Transactional
     @Override
-    public PassengerOrderResponse createOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
+    public OrderResponse createOrder(Authentication authentication,
+                                     PassengerOrderRequest passengerOrderRequest) {
 
         if (authentication == null || authentication.getName() == null) {
             throw new AuthenticationCredentialsNotFoundException("User not authenticated");
@@ -48,11 +54,18 @@ public class OrderServiceImpl implements OrderService {
         if (userService.getUserByEmail(authentication.getName()).getUserStatus() == UserStatus.BLOCKED) {
             throw new AuthenticationCredentialsNotFoundException("User is blocked");
         }
+        if (!coordinateValidator(passengerOrderRequest.getStartLocation())){
+            throw new IllegalArgumentException("Invalid start location");
+        }
+        if (!coordinateValidator(passengerOrderRequest.getEndLocation())){
+            throw new IllegalArgumentException("Invalid end location");
+        }
 
         Tariff tariff = tariffService.getTariffByName(passengerOrderRequest.getTariffName());
         if (tariff == null) {
 //            throw new TariffNotFoundException("Tariff does not exist");
-            throw new EntityNotFoundException(String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
+            throw new EntityNotFoundException(
+                    String.format("Tariff %s not found", passengerOrderRequest.getTariffName()));
         }
         if (tariff.getActive()){
             throw new IllegalArgumentException("Tariff is not active");
@@ -85,20 +98,12 @@ public class OrderServiceImpl implements OrderService {
         order.setDistanceKm(distance);
         order.setPrice(finalPrice);
         order.setStatus(OrderStatus.NEW);
-        order = orderRepository.save(order);
+        orderRepository.save(order);
 
-        return new PassengerOrderResponse(
-                order.getId(),
-                order.getPassenger().getFullName(),
-                order.getStartLocation(),
-                order.getEndLocation(),
-                order.getDistanceKm(),
-                order.getTariff().getName(),
-                order.getTariff().getPricePerKm(),
-                order.getPrice(),
-                order.getStatus(),
-                order.getCreatedAt()
-        );
+
+
+        return orderMapping.toDto(order);
+
     }
 
 
@@ -113,16 +118,16 @@ public class OrderServiceImpl implements OrderService {
 
 
     @Override
-    public List<PassengerOrderResponse> getAllPassengerOrders(Authentication authentication) {
+    public List<OrderResponse> getAllPassengerOrders(Authentication authentication) {
         Users passenger = userService.getUserByEmail(authentication.getName());
 
-        List<PassengerOrderResponse> passengerOrders = new ArrayList<>();
+        List<OrderResponse> passengerOrders = new ArrayList<>();
 
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
 
             List<Orders> orders = orderRepository.getAllByPassenger(passenger);
             orders.stream().forEach(order -> {
-                passengerOrders.add(new PassengerOrderResponse(
+                passengerOrders.add(new OrderResponse(
                         order.getId(),
                         order.getPassenger().getFullName(),
                         order.getStartLocation(),
@@ -142,29 +147,27 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public List<PassengerOrderResponse> getAllPassengerOrdersSortedDate(Authentication authentication) {
+    public List<OrderResponse> getAllPassengerOrdersSortedDate(Authentication authentication) {
         Users passenger = userService.getUserByEmail(authentication.getName());
-
-        List<PassengerOrderResponse> passengerOrders = new ArrayList<>();
 
         if (passenger.getRole() == Role.ROLE_PASSENGER) {
 
-            List<Orders> orders = orderRepository.getAllByPassenger(passenger);
-            orders.stream().forEach(order -> {
-                passengerOrders.add(new PassengerOrderResponse(
-                        order.getId(),
-                        order.getPassenger().getFullName(),
-                        order.getStartLocation(),
-                        order.getEndLocation(),
-                        order.getDistanceKm(),
-                        order.getTariff().getName(),
-                        order.getTariff().getPricePerKm(),
-                        order.getPrice(),
-                        order.getStatus(),
-                        order.getCreatedAt()
-                ));
-            });
-            passengerOrders.stream().sorted(Comparator.comparing(PassengerOrderResponse::getCreatedAt).reversed())
+        List<Orders> orders = orderRepository.getAllByPassenger(passenger);
+
+            List<OrderResponse> passengerOrders = orders.stream()
+                    .map(order -> new OrderResponse(
+                            order.getId(),
+                            order.getPassenger().getFullName(),
+                            order.getStartLocation(),
+                            order.getEndLocation(),
+                            order.getDistanceKm(),
+                            order.getTariff().getName(),
+                            order.getTariff().getPricePerKm(),
+                            order.getPrice(),
+                            order.getStatus(),
+                            order.getCreatedAt()
+                    ))
+                    .sorted(Comparator.comparing(OrderResponse::getCreatedAt).reversed()) // сортировка по дате
                     .toList();
             return passengerOrders;
         }else{
@@ -187,8 +190,38 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    @Transactional
+    @Override
+    public List<OrderResponse> getOrders(Authentication authentication) {
 
-    //    @Override
+        Users user = (Users) userService.getUserByEmail(authentication.getName());
+        List<Orders> orders = orderRepository.findAll();
+        List<OrderResponse> orders1 = new ArrayList<>();
+        orders.forEach(order -> {
+            if (calculateDistance(order.getStartLocation(),user.getLocation()) <= 5 &&
+                    order.getStatus().equals(OrderStatus.NEW)) {
+
+                orders1.add(new OrderResponse(
+                        order.getId(),
+                        order.getPassenger().getFullName(),
+                        order.getStartLocation(),
+                        order.getEndLocation(),
+                        order.getDistanceKm(),
+                        order.getTariff().getName(),
+                        order.getTariff().getPricePerKm(),
+                        order.getPrice(),
+                        order.getStatus(),
+                        order.getCreatedAt()
+                ));
+            }
+        });
+        return orders1;
+    }
+
+
+
+
+//        @Override
 //    public Orders updateOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
 //        return null;
 //    }
@@ -197,8 +230,8 @@ public class OrderServiceImpl implements OrderService {
 //    public Orders deleteOrder(Authentication authentication, PassengerOrderRequest passengerOrderRequest) {
 //        return null;
 //    }
-
-    //    @Override
+//
+//        @Override
 //    public Orders getOrdersByDriverId(Long driverId) {
 //        Users driver = userService.getUserById(driverId);
 //        if (driver.getRole() == Role.ROLE_DRIVER) {
@@ -211,10 +244,6 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public double calculateDistance(@NotNull String start1, @NotNull String end1) {
-
-
-//    String startLocation = start1;
-//    String endLocation = end1;
 
     String[] start = start1.split(",");
     String[] end = end1.split(",");
@@ -244,4 +273,26 @@ public class OrderServiceImpl implements OrderService {
     // Расстояние
     return EARTH_RADIUS * c;
 }
+
+    @Override
+    public boolean coordinateValidator(String coordinate) {
+
+        final String coordinateRegex = "^\\s*(-?\\d{1,2}\\.\\d+),\\s*(-?\\d{1,3}\\.\\d+)\\s*$";
+
+        Pattern pattern = Pattern.compile(coordinateRegex);
+        Matcher matcher = pattern.matcher(coordinate);
+        if (!matcher.matches()) {
+            return false;
+        }
+        try {
+            double lat = Double.parseDouble(matcher.group(1));
+            double lon = Double.parseDouble(matcher.group(2));
+
+            return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+        }catch (NumberFormatException e){
+            return false;
+        }
+    }
+
+
 }

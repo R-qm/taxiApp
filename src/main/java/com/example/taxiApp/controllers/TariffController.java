@@ -1,8 +1,11 @@
 package com.example.taxiApp.controllers;
 
+import com.example.taxiApp.mapping.TariffMapping;
 import com.example.taxiApp.models.dto.request.TariffRequest;
 import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
+import com.example.taxiApp.models.dto.response.TariffResponse;
 import com.example.taxiApp.models.entity.Tariff;
+import com.example.taxiApp.repository.TariffRepository;
 import com.example.taxiApp.service.TariffService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +22,15 @@ import java.util.List;
 public class TariffController {
 
     private final TariffService tariffService;
+    private final TariffMapping tariffMapping;
 
+
+    @Tag(name = "Passenger")
+    @PreAuthorize("hasRole('PASSENGER')||('ADMIN')")
+    @GetMapping("/getAll")
+    public ResponseEntity<?> getTariffs() {
+        return new ResponseEntity<>(tariffService.getAllTariffs(), HttpStatus.OK);
+    }
 
     @Tag(name = "Admin")
     @PreAuthorize("hasRole('ADMIN')")
@@ -51,8 +62,8 @@ public class TariffController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllTariffs() {
-        List<Tariff> tariffs = tariffService.getAllTariffs();
-        return new ResponseEntity<>(tariffs, HttpStatus.OK);
+        List<TariffResponse> tariffs = tariffService.getAllTariffs();
+        return new ResponseEntity<>(tariffMapping.toEntityList(tariffs), HttpStatus.OK);
     }
 
     @Tag(name = "Admin")

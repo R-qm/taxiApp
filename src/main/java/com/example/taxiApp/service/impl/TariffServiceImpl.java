@@ -1,5 +1,7 @@
 package com.example.taxiApp.service.impl;
 
+import com.example.taxiApp.mapping.TariffMapping;
+import com.example.taxiApp.models.dto.response.TariffResponse;
 import com.example.taxiApp.repository.TariffRepository;
 import com.example.taxiApp.models.dto.request.TariffRequest;
 import com.example.taxiApp.models.dto.request.TariffUpdateRequest;
@@ -16,6 +18,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class TariffServiceImpl implements TariffService {
 
+    private final TariffMapping  tariffMapping;
     private final TariffRepository tariffRepository;
     @Override
     public Tariff createTariff(TariffRequest tariff) {
@@ -44,8 +47,9 @@ public class TariffServiceImpl implements TariffService {
     }
 
     @Override
-    public List<Tariff> getAllTariffs() {
-        return tariffRepository.findAll();
+    public List<TariffResponse> getAllTariffs() {
+        List<Tariff> tariffs = tariffRepository.findAll();
+        return tariffMapping.toResponseList(tariffs);
     }
 
     @Override

@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -18,7 +19,9 @@ public class OrderForDriverResponse {
     String userName;
     String startLocation;
     String endLocation;
+    Double distanceKm;
     Tariff tariff;
     BigDecimal price;
+    LocalDateTime createdAt;
 
 }
